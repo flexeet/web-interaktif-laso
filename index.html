@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Charm Bracelet Builder</title>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f1ea;
+      --surface: #ffffff;
+      --surface-2: #fbf7f1;
+      --ink: #1c1917;
+      --ink-soft: #6b6258;
+      --line: #e7dfd3;
+      --line-soft: #efe9de;
+      --accent: #b76e79;
+      --accent-dark: #8d4f59;
+      --gold: #c9a96a;
+      --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.06);
+      --shadow-md: 0 8px 24px rgba(28, 25, 23, 0.08);
+      --shadow-lg: 0 24px 48px rgba(28, 25, 23, 0.12);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+    .serif { font-family: 'Cormorant Garamond', serif; font-weight: 600; letter-spacing: 0.02em; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    img, svg { display: block; max-width: 100%; }
+
+    /* ---------- Layout ---------- */
+    .app {
+      display: grid;
+      grid-template-rows: 64px 1fr 88px;
+      height: 100vh;
+    }
+
+    /* ---------- Header ---------- */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--gold));
+      display: grid; place-items: center;
+      color: white; font-size: 18px;
+    }
+    .brand-name {
+      font-size: 18px; font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .brand-name span { color: var(--accent); }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .icon-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 9px 14px; border-radius: 999px;
+      background: var(--surface-2); color: var(--ink);
+      font-size: 13px; font-weight: 500;
+      transition: all 0.15s;
+    }
+    .icon-btn:hover { background: var(--line-soft); }
+    .icon-btn.primary { background: var(--ink); color: white; }
+    .icon-btn.primary:hover { background: #2a2520; }
+    .icon-btn i { font-size: 16px; }
+
+    /* ---------- Main ---------- */
+    main {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      overflow: hidden;
+    }
+
+    .builder {
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      padding: 24px 28px 12px;
+      gap: 18px;
+    }
+
+    /* ---------- Customization toolbar ---------- */
+    .toolbar {
+      display: flex; align-items: center; gap: 16px;
+      flex-wrap: wrap;
+    }
+    .toolbar-group {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px 14px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+    }
+    .toolbar-group label {
+      font-size: 11px;
+      color: var(--ink-soft);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .swatches { display: flex; gap: 6px; }
+    .swatch {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active { border-color: var(--ink); }
+    .swatch[data-color="standard"] { background: linear-gradient(135deg, #d4d4d4, #9a9a9a); }
+    .swatch[data-color="golden"]   { background: linear-gradient(135deg, #f0d27a, #c69b3f); }
+    .swatch[data-color="rose"]     { background: linear-gradient(135deg, #f5c4b8, #c97863); }
+    .swatch[data-color="black"]    { background: linear-gradient(135deg, #4a4744, #1c1917); }
+    .swatch[data-color="blue"]     { background: linear-gradient(135deg, #6da3c7, #2c5d80); }
+
+    .size-pills { display: flex; gap: 4px; }
+    .size-pill {
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-soft);
+      transition: all 0.15s;
+    }
+    .size-pill:hover { background: var(--line-soft); }
+    .size-pill.active { background: var(--ink); color: white; }
+
+    /* ---------- Bracelet canvas ---------- */
+    .canvas {
+      flex: 0 0 auto;
+      background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      box-shadow: var(--shadow-sm);
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    .canvas::-webkit-scrollbar { height: 8px; }
+    .canvas::-webkit-scrollbar-track { background: transparent; }
+    .canvas::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+    .bracelet {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      min-width: max-content;
+      padding: 8px 4px;
+      position: relative;
+    }
+    /* clasp */
+    .clasp {
+      width: 22px; height: 56px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #e8e2d4, #b8ac95);
+      box-shadow: inset 0 -3px 6px rgba(0,0,0,0.15), 0 2px 4px rgba(0,0,0,0.1);
+      flex: 0 0 auto;
+      margin: 0 4px;
+    }
+    .slot {
+      flex: 0 0 auto;
+      width: 72px; height: 72px;
+      position: relative;
+      display: grid; place-items: center;
+      cursor: pointer;
+      transition: transform 0.15s, filter 0.15s;
+      margin-right: -10px;
+      touch-action: none;
+      -webkit-user-drag: none;
+    }
+    .slot:last-of-type { margin-right: 0; }
+    .slot img.bead-img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));
+      transition: filter 0.15s;
+    }
+    .slot.drag-over {
+      transform: translateY(-4px) scale(1.06);
+      z-index: 5;
+    }
+    .slot.drag-over img.bead-img {
+      filter: drop-shadow(0 6px 12px rgba(183, 110, 121, 0.6));
+    }
+    .slot.filled {
+      transform: translateY(-1px);
+      z-index: 2;
+    }
+    .slot.filled:hover {
+      transform: translateY(-4px);
+      z-index: 5;
+    }
+    .slot .remove-tag {
+      position: absolute;
+      top: 4px; right: 4px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: white;
+      display: none;
+      place-items: center;
+      font-size: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      z-index: 10;
+    }
+    .slot.filled:hover .remove-tag { display: grid; }
+    .canvas-info {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 4px 0; margin-top: 8px;
+      border-top: 1px dashed var(--line);
+      font-size: 12px; color: var(--ink-soft);
+    }
+    .canvas-info strong { color: var(--ink); font-weight: 600; }
+
+    /* ---------- Library ---------- */
+    .library {
+      flex: 1;
+      display: flex; flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+    .library-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+    .library-title {
+      display: flex; align-items: baseline; gap: 10px;
+    }
+    .library-title h2 {
+      font-size: 16px; font-weight: 600;
+    }
+    .library-title span {
+      font-size: 12px; color: var(--ink-soft);
+    }
+    .library-search {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: white;
+      border: 1px solid var(--line);
+      width: 220px;
+    }
+    .library-search input {
+      border: none; outline: none;
+      background: transparent; flex: 1;
+      font-family: inherit; font-size: 13px;
+      color: var(--ink);
+    }
+    .library-search i { color: var(--ink-soft); font-size: 14px; }
+
+    .theme-tabs {
+      display: flex; gap: 4px; padding: 12px 18px;
+      overflow-x: auto;
+      border-bottom: 1px solid var(--line-soft);
+      scrollbar-width: thin;
+    }
+    .theme-tabs::-webkit-scrollbar { height: 6px; }
+    .theme-tabs::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+    .theme-tab {
+      display: flex; align-items: center; gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--ink-soft);
+      font-size: 12px; font-weight: 500;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .theme-tab:hover { background: var(--line-soft); color: var(--ink); }
+    .theme-tab.active { background: var(--ink); color: white; }
+    .theme-tab i { font-size: 14px; }
+
+    .charm-grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 10px;
+      padding: 16px 18px;
+      overflow-y: auto;
+      align-content: start;
+    }
+    .charm-grid::-webkit-scrollbar { width: 8px; }
+    .charm-grid::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+
+    .charm-card {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 6px;
+      padding: 12px 8px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line-soft);
+      border-radius: 12px;
+      cursor: grab;
+      transition: all 0.15s;
+      user-select: none;
+      touch-action: none;
+      -webkit-user-drag: none;
+    }
+    .charm-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .charm-card:active { cursor: grabbing; }
+    .charm-card.dragging { opacity: 0.5; }
+    .charm-card img.charm-img {
+      width: 64px; height: 64px;
+      object-fit: contain;
+      pointer-events: none;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15));
+    }
+    .charm-card .name {
+      font-size: 11px; color: var(--ink); text-align: center;
+      line-height: 1.3;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+    .charm-card .price {
+      font-size: 11px; color: var(--accent); font-weight: 600;
+    }
+
+    /* ---------- Cart Sidebar ---------- */
+    .cart {
+      background: var(--surface);
+      border-left: 1px solid var(--line);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .cart-header {
+      padding: 18px 20px 12px;
+      border-bottom: 1px solid var(--line-soft);
+    }
+    .cart-header h3 {
+      font-size: 16px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .cart-header h3 i { color: var(--accent); }
+    .cart-header p {
+      font-size: 12px; color: var(--ink-soft);
+      margin-top: 4px;
+    }
+    .cart-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 20px;
+    }
+    .cart-body::-webkit-scrollbar { width: 6px; }
+    .cart-body::-webkit-scrollbar-thumb { background: var(--line); border-radius: 3px; }
+    .cart-section {
+      margin-bottom: 18px;
+    }
+    .cart-section-title {
+      font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--ink-soft);
+      margin-bottom: 8px;
+    }
+    .cart-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px;
+      padding: 6px 0;
+    }
+    .cart-row strong { font-weight: 600; }
+
+    .cart-items { display: flex; flex-direction: column; gap: 8px; }
+    .cart-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 8px;
+      background: var(--surface-2);
+      border-radius: 10px;
+    }
+    .cart-item .mini-bead {
+      flex: 0 0 40px;
+      width: 40px; height: 40px;
+      display: grid; place-items: center;
+    }
+    .cart-item .mini-bead img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,0.15));
+    }
+    .cart-item .info { flex: 1; min-width: 0; }
+    .cart-item .info .n {
+      font-size: 12px; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cart-item .info .p {
+      font-size: 11px; color: var(--ink-soft);
+    }
+    .cart-item .info .price { font-size: 12px; color: var(--accent); font-weight: 600; }
+    .cart-item .remove {
+      color: var(--ink-soft);
+      padding: 4px;
+      border-radius: 6px;
+      transition: all 0.15s;
+    }
+    .cart-item .remove:hover {
+      background: #fee;
+      color: #c0392b;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 24px 0;
+      color: var(--ink-soft);
+      font-size: 12px;
+    }
+    .empty-state i { font-size: 32px; opacity: 0.3; display: block; margin-bottom: 8px; }
+
+    /* ---------- Footer / cart bar ---------- */
+    footer.cart-bar {
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      padding: 0 28px;
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      align-items: center;
+      box-shadow: 0 -8px 24px rgba(28,25,23,0.04);
+    }
+    .total-block {
+      display: flex; align-items: baseline; gap: 16px;
+    }
+    .total-block .label {
+      font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--ink-soft);
+    }
+    .total-block .amount {
+      font-size: 30px; font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+    .total-block .amount span { color: var(--accent); }
+    .total-block .amount .rp { font-size: 18px; color: var(--ink-soft); margin-right: 4px; font-weight: 600; }
+    .total-block .breakdown { font-size: 12px; color: var(--ink-soft); }
+    .add-cart-btn {
+      width: 100%;
+      padding: 18px 24px;
+      background: var(--ink);
+      color: white;
+      border-radius: 12px;
+      font-size: 15px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      transition: all 0.15s;
+    }
+    .add-cart-btn:hover { background: var(--accent-dark); transform: translateY(-1px); }
+    .add-cart-btn i { font-size: 18px; }
+
+    /* toast */
+    .toast {
+      position: fixed;
+      bottom: 110px; right: 28px;
+      background: var(--ink);
+      color: white;
+      padding: 14px 20px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      display: flex; align-items: center; gap: 10px;
+      font-size: 13px; font-weight: 500;
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all 0.3s;
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .toast i { color: var(--accent); font-size: 18px; }
+
+    /* custom drag preview — follows pointer */
+    .drag-preview {
+      position: fixed;
+      top: 0; left: 0;
+      width: 96px;
+      height: 96px;
+      pointer-events: none;
+      z-index: 1000;
+      will-change: transform;
+      filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+      transform: translate(-9999px, -9999px);
+    }
+    .drag-preview img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    body.dragging-charm {
+      cursor: grabbing !important;
+      user-select: none;
+    }
+    body.dragging-charm * {
+      cursor: grabbing !important;
+    }
+
+    /* tooltip */
+    [data-tooltip] {
+      position: relative;
+    }
+    [data-tooltip]:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 110%; left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      white-space: nowrap;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark"><i class="ri-sparkling-2-fill"></i></div>
+        <div class="brand-name">Lume<span>Charm</span></div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn"><i class="ri-question-line"></i> Tutorial</button>
+        <button class="icon-btn"><i class="ri-heart-line"></i></button>
+        <button class="icon-btn primary"><i class="ri-shopping-bag-line"></i> Cart</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="builder">
+        <!-- Toolbar -->
+        <div class="toolbar">
+          <div class="toolbar-group">
+            <label>Size</label>
+            <div class="size-pills" id="sizePills">
+              <button class="size-pill" data-size="15">Junior</button>
+              <button class="size-pill" data-size="17">Small</button>
+              <button class="size-pill active" data-size="19">Medium</button>
+              <button class="size-pill" data-size="21">Big</button>
+              <button class="size-pill" data-size="23">Max</button>
+            </div>
+          </div>
+          <div class="toolbar-group">
+            <label>Length</label>
+            <strong style="font-size:13px;" id="sizeLabel">17 cm · 19 links</strong>
+          </div>
+        </div>
+
+        <!-- Bracelet canvas -->
+        <div class="canvas">
+          <div class="bracelet" id="bracelet">
+            <!-- slots injected by JS -->
+          </div>
+          <div class="canvas-info">
+            <span>Tip: drag charm dari library di bawah ke slot, atau klik untuk auto-fill.</span>
+            <span><strong id="filledCount">0</strong> / <strong id="totalCount">19</strong> links isi</span>
+          </div>
+        </div>
+
+        <!-- Library -->
+        <div class="library">
+          <div class="library-header">
+            <div class="library-title">
+              <h2>Charm Library</h2>
+              <span id="charmCount">0 charms</span>
+            </div>
+            <div class="library-search">
+              <i class="ri-search-line"></i>
+              <input type="text" id="search" placeholder="Cari charm..." />
+            </div>
+          </div>
+          <div class="theme-tabs" id="themeTabs">
+            <!-- tabs injected -->
+          </div>
+          <div class="charm-grid" id="charmGrid">
+            <!-- charms injected -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Cart Sidebar -->
+      <aside class="cart">
+        <div class="cart-header">
+          <h3><i class="ri-bookmark-fill"></i> Your Design</h3>
+          <p>Konfigurasi yang akan masuk ke pesanan</p>
+        </div>
+        <div class="cart-body">
+          <div class="cart-section">
+            <div class="cart-section-title">Bracelet Base</div>
+            <div class="cart-row"><span>Base bracelet</span><strong id="baseLabel">Standard · Medium</strong></div>
+            <div class="cart-row"><span>Length</span><strong id="baseLengthLabel">17 cm · 19 links</strong></div>
+            <div class="cart-row"><span>Base price</span><strong id="basePrice">Rp 120.000</strong></div>
+          </div>
+          <div class="cart-section">
+            <div class="cart-section-title" id="charmListTitle">Charms (0)</div>
+            <div class="cart-items" id="cartItems">
+              <div class="empty-state">
+                <i class="ri-add-circle-line"></i>
+                Belum ada charm. Pilih dari library &rarr;
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="cart-bar">
+      <div class="total-block">
+        <div>
+          <div class="label">Total</div>
+          <div class="amount"><span class="rp">Rp</span><span id="totalAmount">120.000</span></div>
+          <div class="breakdown" id="breakdown">Base Rp 120.000</div>
+        </div>
+      </div>
+      <button class="add-cart-btn" id="addCart">
+        <i class="ri-shopping-bag-3-fill"></i> Add to Cart
+      </button>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">
+    <i class="ri-checkbox-circle-fill"></i>
+    <span id="toastMsg">Charm ditambahkan</span>
+  </div>
+
+  <script>
+    // ============================================================
+    // CHARM CATALOG
+    // ============================================================
+    const CDN = 'https://cdn.flxr2.com/Laso%20Attachment/';
+    const MAIN_BEAD = CDN + 'Charm%20Main.png';
+
+    // Format ke Rupiah Indonesia
+    function formatRp(n) {
+      return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    }
+
+    function buildSet(prefix, theme, count, basePrice, step, label) {
+      const out = [];
+      for (let i = 1; i <= count; i++) {
+        out.push({
+          id: `${theme}-${i}`,
+          name: `${label} ${i}`,
+          theme,
+          price: basePrice + ((i % 4) * step),
+          img: CDN + `${prefix}%20(${i}).png`,
+        });
+      }
+      return out;
+    }
+
+    const CHARMS = [
+      // Flower: Rp 50.000 - 80.000
+      ...buildSet('Charm-Flower',   'flower',    22, 50000, 10000, 'Flower Charm'),
+      // Halloween: Rp 70.000 - 100.000 (lebih premium)
+      ...buildSet('Charm-hallowen', 'halloween', 12, 70000, 10000, 'Halloween Charm'),
+    ];
+
+    const THEMES = [
+      { id: 'all',       name: 'All',       icon: 'ri-grid-fill' },
+      { id: 'flower',    name: 'Flower',    icon: 'ri-flower-fill' },
+      { id: 'halloween', name: 'Halloween', icon: 'ri-ghost-fill' },
+    ];
+
+    // Harga base bracelet per size (Rp 100k - 150k)
+    const SIZE_LABEL = {
+      15: { name: 'Junior', cm: 13, price: 100000 },
+      17: { name: 'Small',  cm: 15, price: 110000 },
+      19: { name: 'Medium', cm: 17, price: 120000 },
+      21: { name: 'Big',    cm: 19, price: 135000 },
+      23: { name: 'Max',    cm: 21, price: 150000 },
+    };
+
+    // ============================================================
+    // STATE
+    // ============================================================
+    const state = {
+      size: 19,
+      slots: new Array(19).fill(null), // each = charm or null
+      activeTheme: 'all',
+      search: '',
+    };
+
+    // ============================================================
+    // RENDER
+    // ============================================================
+    // ============================================================
+    // CUSTOM POINTER-BASED DRAG SYSTEM
+    // ============================================================
+    let drag = null; // { charm, fromSlot, preview, downX, downY, moved, hoverSlot }
+
+    function createPreview(charm) {
+      const el = document.createElement('div');
+      el.className = 'drag-preview';
+      const img = document.createElement('img');
+      img.src = charm.img;
+      img.draggable = false;
+      el.appendChild(img);
+      document.body.appendChild(el);
+      return el;
+    }
+
+    function movePreview(x, y) {
+      if (!drag) return;
+      drag.preview.style.transform = `translate(${x - 48}px, ${y - 48}px)`;
+    }
+
+    function startDrag(charm, fromSlot, e) {
+      drag = {
+        charm,
+        fromSlot, // null if from library, slot index if from bracelet
+        preview: createPreview(charm),
+        downX: e.clientX,
+        downY: e.clientY,
+        moved: false,
+        hoverSlot: null,
+      };
+      movePreview(e.clientX, e.clientY);
+      document.body.classList.add('dragging-charm');
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+    }
+
+    function onPointerMove(e) {
+      if (!drag) return;
+      const dx = e.clientX - drag.downX;
+      const dy = e.clientY - drag.downY;
+      if (!drag.moved && Math.hypot(dx, dy) > 4) drag.moved = true;
+      movePreview(e.clientX, e.clientY);
+      // detect drop target via elementFromPoint (preview has pointer-events:none)
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      const slot = target ? target.closest('.slot') : null;
+      if (slot !== drag.hoverSlot) {
+        if (drag.hoverSlot) drag.hoverSlot.classList.remove('drag-over');
+        if (slot) slot.classList.add('drag-over');
+        drag.hoverSlot = slot;
+      }
+    }
+
+    function onPointerUp(e) {
+      if (!drag) return;
+      const slot = drag.hoverSlot;
+      if (drag.moved && slot) {
+        // dropped on a slot
+        const idx = +slot.dataset.idx;
+        if (drag.fromSlot != null) {
+          // swap inside bracelet
+          const fromIdx = drag.fromSlot;
+          if (fromIdx !== idx) {
+            [state.slots[fromIdx], state.slots[idx]] = [state.slots[idx], state.slots[fromIdx]];
+          }
+        } else {
+          state.slots[idx] = drag.charm;
+        }
+        renderAll();
+      } else if (!drag.moved) {
+        // treated as a click — fallback to add/remove
+        if (drag.fromSlot != null) {
+          state.slots[drag.fromSlot] = null;
+          renderAll();
+        } else {
+          const empty = state.slots.findIndex(s => s === null);
+          if (empty === -1) {
+            showToast('Bracelet penuh, hapus salah satu charm dulu');
+          } else {
+            state.slots[empty] = drag.charm;
+            showToast(`${drag.charm.name} ditambahkan ke posisi ${empty + 1}`);
+            renderAll();
+          }
+        }
+      }
+      // cleanup
+      if (drag.hoverSlot) drag.hoverSlot.classList.remove('drag-over');
+      drag.preview.remove();
+      drag = null;
+      document.body.classList.remove('dragging-charm');
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    }
+
+    function renderBracelet() {
+      const el = document.getElementById('bracelet');
+      // Resize slots array if size changed
+      if (state.slots.length !== state.size) {
+        const newSlots = new Array(state.size).fill(null);
+        state.slots.forEach((c, i) => { if (i < state.size) newSlots[i] = c; });
+        state.slots = newSlots;
+      }
+      const slotHtml = state.slots.map((charm, idx) => {
+        const filled = charm ? 'filled' : '';
+        const src = charm ? charm.img : MAIN_BEAD;
+        const removeTag = charm ? `<div class="remove-tag"><i class="ri-close-line"></i></div>` : '';
+        return `<div class="slot ${filled}" data-idx="${idx}"><img class="bead-img" src="${src}" alt="${charm ? charm.name : 'Bracelet link'}" />${removeTag}</div>`;
+      }).join('');
+      el.innerHTML = `<div class="clasp"></div>${slotHtml}<div class="clasp"></div>`;
+      // info
+      const filledN = state.slots.filter(Boolean).length;
+      document.getElementById('filledCount').textContent = filledN;
+      document.getElementById('totalCount').textContent = state.size;
+      // attach handlers — pointer-based, slot acts as drop target via elementFromPoint
+      el.querySelectorAll('.slot').forEach(slot => {
+        slot.addEventListener('dragstart', e => e.preventDefault());
+        // filled slot can be re-dragged or clicked to remove
+        if (slot.classList.contains('filled')) {
+          slot.addEventListener('pointerdown', e => {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const idx = +slot.dataset.idx;
+            const c = state.slots[idx];
+            if (c) startDrag(c, idx, e);
+          });
+        }
+      });
+    }
+
+    function renderThemes() {
+      const tabs = document.getElementById('themeTabs');
+      tabs.innerHTML = THEMES.map(t => `
+        <button class="theme-tab ${state.activeTheme === t.id ? 'active' : ''}" data-theme="${t.id}">
+          <i class="${t.icon}"></i> ${t.name}
+        </button>
+      `).join('');
+      tabs.querySelectorAll('.theme-tab').forEach(t => {
+        t.addEventListener('click', () => {
+          state.activeTheme = t.dataset.theme;
+          renderThemes();
+          renderCharmGrid();
+        });
+      });
+    }
+
+    function renderCharmGrid() {
+      const grid = document.getElementById('charmGrid');
+      const filtered = CHARMS.filter(c => {
+        if (state.activeTheme !== 'all' && c.theme !== state.activeTheme) return false;
+        if (state.search && !c.name.toLowerCase().includes(state.search.toLowerCase())) return false;
+        return true;
+      });
+      document.getElementById('charmCount').textContent = `${filtered.length} charms`;
+      grid.innerHTML = filtered.map(c => `
+        <div class="charm-card" data-id="${c.id}">
+          <img class="charm-img" src="${c.img}" alt="${c.name}" loading="lazy" draggable="false" />
+          <div class="name">${c.name}</div>
+          <div class="price">${formatRp(c.price)}</div>
+        </div>
+      `).join('');
+      grid.querySelectorAll('.charm-card').forEach(card => {
+        card.addEventListener('pointerdown', e => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          const c = CHARMS.find(x => x.id === card.dataset.id);
+          if (c) startDrag(c, null, e);
+        });
+        // suppress native drag completely
+        card.addEventListener('dragstart', e => e.preventDefault());
+      });
+    }
+
+    function renderCart() {
+      const items = state.slots
+        .map((c, i) => c ? { ...c, position: i + 1 } : null)
+        .filter(Boolean);
+      const list = document.getElementById('cartItems');
+      document.getElementById('charmListTitle').textContent = `Charms (${items.length})`;
+      if (items.length === 0) {
+        list.innerHTML = `<div class="empty-state"><i class="ri-add-circle-line"></i>Belum ada charm. Pilih dari library &rarr;</div>`;
+      } else {
+        list.innerHTML = items.map(c => `
+          <div class="cart-item">
+            <div class="mini-bead">
+              <img src="${c.img}" alt="${c.name}" />
+            </div>
+            <div class="info">
+              <div class="n">${c.name}</div>
+              <div class="p">Position ${c.position} / ${state.size}</div>
+              <div class="price">${formatRp(c.price)}</div>
+            </div>
+            <button class="remove" data-pos="${c.position - 1}"><i class="ri-close-line"></i></button>
+          </div>
+        `).join('');
+        list.querySelectorAll('.remove').forEach(b => {
+          b.addEventListener('click', () => {
+            state.slots[+b.dataset.pos] = null;
+            renderAll();
+          });
+        });
+      }
+      // base & total
+      const sz = SIZE_LABEL[state.size];
+      const baseLabel = `Classic · ${sz.name}`;
+      const lengthLabel = `${sz.cm} cm · ${state.size} links`;
+      document.getElementById('baseLabel').textContent = baseLabel;
+      document.getElementById('baseLengthLabel').textContent = lengthLabel;
+      document.getElementById('basePrice').textContent = formatRp(sz.price);
+      document.getElementById('sizeLabel').textContent = lengthLabel;
+      const charmTotal = items.reduce((s, c) => s + c.price, 0);
+      const total = sz.price + charmTotal;
+      document.getElementById('totalAmount').textContent = Math.round(total).toLocaleString('id-ID');
+      document.getElementById('breakdown').textContent = `Base ${formatRp(sz.price)} + ${items.length} charm = ${formatRp(total)}`;
+    }
+
+    function renderAll() {
+      renderBracelet();
+      renderCart();
+    }
+
+    // ============================================================
+    // EVENT BINDINGS
+    // ============================================================
+    document.querySelectorAll('.size-pill').forEach(p => {
+      p.addEventListener('click', () => {
+        document.querySelectorAll('.size-pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        state.size = +p.dataset.size;
+        renderAll();
+      });
+    });
+
+    document.getElementById('search').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderCharmGrid();
+    });
+
+    document.getElementById('addCart').addEventListener('click', () => {
+      const items = state.slots.filter(Boolean);
+      if (items.length === 0) {
+        showToast('Tambahkan minimal satu charm dulu');
+        return;
+      }
+      const sz = SIZE_LABEL[state.size];
+      const total = sz.price + items.reduce((s, c) => s + c.price, 0);
+      const order = {
+        type: `Charm Bracelet Classic ${sz.name}`,
+        size: `${sz.cm} cm (${state.size} links)`,
+        basePrice: sz.price,
+        charms: items.map((c, i) => ({
+          position: state.slots.indexOf(c) + 1,
+          name: c.name,
+          img: c.img,
+          price: c.price,
+        })),
+        total,
+        totalFormatted: formatRp(total),
+      };
+      console.log('ORDER:', order);
+      showToast(`Order dibuat: ${items.length} charm, total ${formatRp(total)}`);
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    renderThemes();
+    renderCharmGrid();
+    renderAll();
+  </script>
+</body>
+</html>
